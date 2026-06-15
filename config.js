@@ -1,6 +1,6 @@
 // config.js
 window.APP_CONFIG = {
-  CLIENT_ID: "311576914016-t75jtnmu1k14o0mmarr0jhu49em9nb71.apps.googleusercontent.com",
+  CLIENT_ID: "695871721774-1e7q94tl17ekbquihm3f5uq37r8k5hu8.apps.googleusercontent.com",
   DEFAULT_FILTER: "#KGID",               // new-system tag; old #KG records are intentionally ignored
   DEFAULT_DURATION_MIN: 120,
   CALENDAR_ID: "primary",              // calendar you schedule jobs into
@@ -9,5 +9,5 @@ window.APP_CONFIG = {
   // OPTIONAL security gate for billing.html
   // If set, only this Google account email can use the billing page.
   // Others can open billing.html, but they will be blocked from loading your data.
-  BILLING_ALLOWED_EMAIL: "ksleezkg@gmail.com"
+  BILLING_ALLOWED_EMAIL: "kgchesterlee@gmail.com"
 };
