@@ -990,25 +990,35 @@ async function patchBillingTimeOnly(srcEventId, start, end){
 }
 // ===== End Billing Copy =====
 
+async function safeBillingSync(work){
+  if(!billingEnabled()) return;
+  try{
+    await work();
+  }catch(e){
+    // A missing/inaccessible billing calendar must never block the main KG ID calendar.
+    dbg("Billing sync skipped: " + (e.message || String(e)));
+  }
+}
+
 async function createEventOnDate(dateStr){
   const payload = buildEventPayload(dateStr);
   const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(ACTIVE_CALENDAR_ID)}/events`;
   const created = await apiFetch(url, { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(payload) });
   // Also keep a private billing copy (if configured)
-  await upsertBillingCopy(created.id, payload);
+  await safeBillingSync(()=>upsertBillingCopy(created.id, payload));
 }
 
 async function updateEvent(evId, dateStr){
   const payload = buildEventPayload(dateStr);
   const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(ACTIVE_CALENDAR_ID)}/events/${encodeURIComponent(evId)}`;
   await apiFetch(url, { method:"PATCH", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(payload) });
-  await upsertBillingCopy(evId, payload);
+  await safeBillingSync(()=>upsertBillingCopy(evId, payload));
 }
 
 async function deleteEvent(evId){
   const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(ACTIVE_CALENDAR_ID)}/events/${encodeURIComponent(evId)}`;
   await apiFetch(url, { method:"DELETE" });
-  await deleteBillingCopy(evId);
+  await safeBillingSync(()=>deleteBillingCopy(evId));
 }
 
 function shiftEvent(ev, targetDate){
@@ -1036,7 +1046,7 @@ async function moveEventToDate(ev, targetDate){
   const shifted = shiftEvent(ev, targetDate);
   const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(ACTIVE_CALENDAR_ID)}/events/${encodeURIComponent(ev.id)}`;
   await apiFetch(url, { method:"PATCH", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ start: shifted.start, end: shifted.end }) });
-  await patchBillingTimeOnly(ev.id, shifted.start, shifted.end);
+  await safeBillingSync(()=>patchBillingTimeOnly(ev.id, shifted.start, shifted.end));
 }
 
 async function copyEventToDate(ev, targetDate){
@@ -1055,7 +1065,7 @@ async function copyEventToDate(ev, targetDate){
 
   const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(ACTIVE_CALENDAR_ID)}/events`;
   const created = await apiFetch(url, { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(payload) });
-  await upsertBillingCopy(created.id, payload);
+  await safeBillingSync(()=>upsertBillingCopy(created.id, payload));
 }
 
 /* ===== WhatsApp ===== */
@@ -1144,7 +1154,11 @@ function wire(){
   $("nextBtn").addEventListener("click", ()=>shiftDays($("viewSel").value==="month" ? 30 : 1));
 
   $("loadBtn").addEventListener("click", load);
-  $("billingBtn").addEventListener("click", ()=>{ location.href = "./billing.html"; });
+  if(BILLING_CALENDAR_ID){
+    $("billingBtn").addEventListener("click", ()=>{ location.href = "./billing.html"; });
+  }else{
+    $("billingBtn").style.display = "none";
+  }
   $("resetBtn").addEventListener("click", resetAppCache);
   $("newBtn").addEventListener("click", ()=>openModal("new"));
 

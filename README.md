@@ -16,3 +16,9 @@ This is a clean replacement for the old KG calendar form.
 
 ## GitHub Pages
 Upload these files to the root of your GitHub repository, replacing the old files. Then open the site and use **Reset Cache** once if the old design still appears.
+
+
+## v1.1 fix
+- Billing calendar is disabled by default in this clean system.
+- An invalid billing calendar can no longer stop normal KG ID saving or editing.
+- Upload all files and press Reset Cache once after deployment.

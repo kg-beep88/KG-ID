@@ -1,4 +1,4 @@
-const CACHE = "kg-id-new-system-v1-0";
+const CACHE = "kg-id-new-system-v1-1";
 const ASSETS = [
   "./",
   "./index.html",
