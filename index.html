@@ -1,0 +1,1238 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+  <title>KG ID</title>
+  <link rel="manifest" href="manifest.webmanifest"/>
+  <meta name="theme-color" content="#111827"/>
+  <script src="config.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root{
+      --bg:#ffffff;
+      --txt:#0f172a;
+      --muted:#6b7280;
+      --line:#e6e9ef;
+      --blue:#1a73e8;
+      --shadow: 0 8px 22px rgba(2,6,23,.08);
+
+      /* 6 colors (match Google Calendar colorId) */
+      --c-red-bg:#fce8e6; --c-red-bd:#f9bdbb;
+      --c-purple-bg:#f3e8fd; --c-purple-bd:#d7b7ff;
+      --c-green-bg:#e6f4ea; --c-green-bd:#b7dfc3;
+      --c-blue-bg:#e8f0fe; --c-blue-bd:#d2e3fc;
+      --c-yellow-bg:#fef7e0; --c-yellow-bd:#fdd663;
+      --c-teal-bg:#e8f5e9; --c-teal-bd:#a5d6a7;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;color:var(--txt);background:var(--bg);overflow-x:hidden}
+    .topbar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--line)}
+    .topInner{max-width:1200px;margin:0 auto;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand{display:flex;align-items:center;gap:10px}
+    .logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#111827,#1f2937);display:grid;place-items:center;color:#fff;font-weight:900}
+    .brandTitle{display:flex;flex-direction:column;gap:2px}
+    .brandTitle .t{font-weight:900}
+    .brandTitle .s{font-size:12px;color:var(--muted)}
+    .wrap{max-width:1200px;margin:0 auto;padding:14px}
+    .card{border:1px solid var(--line);border-radius:18px;padding:14px;background:#fff}
+    .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+    .left,.right{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .titlePill{padding:7px 12px;border-radius:999px;border:1px solid var(--line);font-weight:900;background:#fff}
+    button,select,input,textarea{font:inherit}
+    button{border:1px solid var(--line);background:#111827;color:#fff;border-radius:12px;padding:10px 12px;font-weight:900;cursor:pointer}
+    button.secondary{background:#fff;color:var(--txt)}
+    button.small{padding:8px 10px;border-radius:12px}
+    button.plus{width:44px;height:44px;border-radius:14px;font-size:22px;line-height:1;display:grid;place-items:center;background:var(--blue);border-color:transparent}
+    .controls{display:grid;grid-template-columns:1.1fr .7fr 1fr 1fr 1.2fr;gap:10px;margin-top:12px}
+    .ctrl label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px;font-weight:800}
+    input[type="date"],select{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#fff}
+    .whoami{font-size:12px;color:var(--muted);margin-top:6px}
+    .status{margin-top:12px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#fafbff;color:#374151;font-size:12px}
+    .debug{margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:12px;color:#111827;display:none;white-space:pre-wrap}
+    .dowHeader{display:grid;grid-template-columns:repeat(7,1fr);border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;overflow:hidden;margin-top:12px}
+    .dowHeader>div{padding:10px 12px;font-size:12px;font-weight:900;color:var(--muted);border-right:1px solid var(--line);text-transform:uppercase;letter-spacing:.06em;background:#fff}
+    .dowHeader>div:last-child{border-right:0}
+    .monthGrid{display:grid;grid-template-columns:repeat(7,1fr);border:1px solid var(--line);border-top:0;border-radius:0 0 16px 16px;overflow:hidden}
+    .dayCell{min-height:140px;padding:10px 10px 8px;border-right:1px solid var(--line);border-top:1px solid var(--line);background:#fff;transition:background .12s ease;min-width:0}
+    .dayCell:nth-child(7n){border-right:0}
+    .dayCell:hover{background:#fafbff}
+    .dayTop{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px}
+    .dayNum{width:26px;height:26px;border-radius:999px;display:grid;place-items:center;font-weight:900;font-size:12px;color:#111827}
+    .dayNum.today{background:var(--blue);color:#fff}
+    .dayMeta{font-size:12px;font-weight:900;color:var(--muted)}
+    .eventBar{display:flex;align-items:center;padding:4px 8px;border-radius:10px;font-size:12px;font-weight:800;margin-top:6px;cursor:grab;user-select:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--line);background:#f3f4f6}
+    .eventBar:active{cursor:grabbing}
+    .eventText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+    /* color styles by data-color (Google Calendar colorId) */
+    .eventBar[data-color="11"]{ background:var(--c-red-bg); border-color:var(--c-red-bd); }
+    .eventBar[data-color="6"]{ background:var(--c-purple-bg); border-color:var(--c-purple-bd); }
+    .eventBar[data-color="10"]{ background:var(--c-green-bg); border-color:var(--c-green-bd); }
+    .eventBar[data-color="3"]{ background:var(--c-blue-bg); border-color:var(--c-blue-bd); }
+    .eventBar[data-color="5"]{ background:var(--c-yellow-bg); border-color:var(--c-yellow-bd); }
+    .eventBar[data-color="2"]{ background:var(--c-teal-bg); border-color:var(--c-teal-bd); }
+
+    .moreLink{margin-top:6px;font-size:12px;font-weight:900;color:var(--blue);cursor:pointer;user-select:none}
+    .dropHint{outline:2px dashed rgba(26,115,232,.45);outline-offset:-6px}
+    .modalBackdrop{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;padding:14px;z-index:100}
+    .modal{width:min(720px,100%);background:#fff;border-radius:18px;border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden}
+    .modalHead{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);background:#fff}
+    .modalHead .h{font-weight:900}
+    .modalBody{padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .modalBody .full{grid-column:1/-1}
+    .modalBody label{display:block;font-size:12px;color:var(--muted);margin:6px 0 6px;font-weight:900}
+    .modalBody input,.modalBody textarea,.modalBody select{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);outline:none;background:#fff}
+    textarea{min-height:88px;resize:vertical}
+    .modalFoot{padding:12px 14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fff}
+    .danger{background:#ef4444;border-color:#ef4444}
+    .muted{color:var(--muted)}
+    .sectionTitle{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
+    .customItems{display:grid;gap:8px}
+    .customItemRow{display:grid;grid-template-columns:minmax(120px,.8fr) minmax(180px,1.4fr) auto;gap:8px;align-items:center}
+    .customItemRow input{min-width:0}
+    .removeItemBtn{background:#fff;color:#b91c1c;border-color:#fecaca;padding:9px 11px}
+    .colorPreview{height:14px;border-radius:999px;border:1px solid var(--line);margin-top:7px;background:var(--c-red-bg)}
+    @media (max-width:520px){
+      .wrap{padding:10px}
+      .topInner{padding:12px 10px}
+      .brandTitle .t{font-size:16px}
+      .controls{grid-template-columns:1fr 1fr;gap:8px}
+      .dayCell{min-height:92px;padding:8px 6px 6px}
+      .dayMeta{display:none}
+      .eventBar{font-size:11px;padding:4px 6px}
+      .dowHeader{position:sticky;top:62px;z-index:40;background:#fff}
+      .modalBody{grid-template-columns:1fr}
+      .modalBody .full{grid-column:1}
+      .customItemRow{grid-template-columns:1fr}
+      .removeItemBtn{width:100%}
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topInner">
+      <div class="brand">
+        <div class="logo">KG</div>
+        <div class="brandTitle">
+          <div class="t">KG ID</div>
+          <div class="s">Address + Foreman In Charge</div>
+        </div>
+      </div>
+      <div class="muted" style="font-size:12px;font-weight:900;">NEW SYSTEM v1.0</div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="card">
+      <div class="toolbar">
+        <div class="left">
+          <button class="secondary small" id="todayBtn">Today</button>
+          <button class="secondary small" id="prevBtn">◀</button>
+          <button class="secondary small" id="nextBtn">▶</button>
+          <div class="titlePill" id="monthLabel">Month</div>
+        </div>
+        <div class="right">
+          <button class="secondary small" id="loadBtn">Load</button>
+          <button class="secondary small" id="billingBtn" title="Open private billing page">Billing</button>
+          <button class="secondary small" id="resetBtn" title="Clear app cache if updates are not showing">Reset Cache</button>
+          <button class="plus" id="newBtn" title="Add job">+</button>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="ctrl">
+          <label>Date</label>
+          <input id="datePick" type="date"/>
+        </div>
+        <div class="ctrl">
+          <label>View</label>
+          <select id="viewSel">
+            <option value="month" selected>Month</option>
+            <option value="day">Day</option>
+          </select>
+        </div>
+        <div class="ctrl">
+          <label>Account</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="secondary" id="authBtn">Authorize</button>
+            <button class="secondary" id="logoutBtn">Logout</button>
+          </div>
+          <div class="whoami" id="whoami">Not signed in</div>
+        </div>
+        <div class="ctrl">
+          <label>WhatsApp</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="secondary" id="copyWaBtn">Copy</button>
+            <button id="openWaBtn">Pop-out</button>
+          </div>
+          <div class="whoami">Exports selected date only</div>
+        </div>
+        <div class="ctrl">
+          <label>Calendar</label>
+          <select id="calSel"><option value="primary">Primary</option></select>
+          <div class="whoami">Pick a writable calendar</div>
+        </div>
+      </div>
+
+      <div class="status" id="status">Ready. Click Authorize to connect Google Calendar. New KG ID records use #KGID and old #KG records will not appear.</div>
+      <div class="debug" id="debugBox"></div>
+
+      <div class="dowHeader" id="dowHeader" style="display:none;">
+        <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+      </div>
+      <div class="monthGrid" id="monthGrid" style="display:none;"></div>
+      <div id="dayList" style="display:none;margin-top:12px"></div>
+    </div>
+  </div>
+
+  <div class="modalBackdrop" id="modalBk">
+    <div class="modal">
+      <div class="modalHead">
+        <div class="h" id="modalTitle">New Job</div>
+        <button class="secondary small" id="closeModalBtn">✕</button>
+      </div>
+      <div class="modalBody">
+        <div>
+          <label>Job date</label>
+          <input id="fDate" type="date"/>
+        </div>
+        <div>
+          <label>Time (optional)</label>
+          <input id="fTime" type="time"/>
+        </div>
+
+        <div class="full">
+          <label>Address</label>
+          <input id="fAddr" placeholder="Enter address" autocomplete="street-address"/>
+        </div>
+
+        <div class="full">
+          <label>Foreman In Charge</label>
+          <input id="fForeman" placeholder="Enter foreman name" autocomplete="name"/>
+        </div>
+
+        <div class="full">
+          <label>Colour</label>
+          <select id="fColor">
+            <option value="11">Red</option>
+            <option value="6">Purple</option>
+            <option value="10">Green</option>
+            <option value="3">Blue</option>
+            <option value="5">Yellow</option>
+            <option value="2">Teal</option>
+          </select>
+          <div class="colorPreview" id="colorPreview"></div>
+        </div>
+
+        <div class="full">
+          <div class="sectionTitle">
+            <div>
+              <label style="margin:0">Extra Items (optional)</label>
+              <div class="muted" style="font-size:12px;margin-top:4px">Add any new item you may need in future.</div>
+            </div>
+            <button type="button" class="secondary small" id="addItemBtn">+ Add Item</button>
+          </div>
+          <div class="customItems" id="customItems" style="margin-top:10px"></div>
+        </div>
+
+        <div class="full">
+          <label>Preview (saved into Google Calendar description)</label>
+          <textarea id="preview" readonly></textarea>
+          <div class="muted" style="margin-top:6px">Click any job to edit it. Drag a job to another date to move it. Hold SHIFT while dropping to copy it on desktop.</div>
+        </div>
+      </div>
+      <div class="modalFoot">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="secondary" id="clearBtn">Clear</button>
+          <button class="danger" id="deleteBtn" style="display:none;">Delete</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="secondary" id="copyToBtn" style="display:none;">Copy to date</button>
+          <button id="saveBtn">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const CFG = window.APP_CONFIG || {};
+const CLIENT_ID = CFG.CLIENT_ID || "";
+const DEFAULT_FILTER = CFG.DEFAULT_FILTER || "#KGID";
+const DEFAULT_DURATION_MIN = Number(CFG.DEFAULT_DURATION_MIN || 120);
+const DEFAULT_CALENDAR_ID = CFG.CALENDAR_ID || "primary";
+let ACTIVE_CALENDAR_ID = localStorage.getItem("kgid_active_calendar") || DEFAULT_CALENDAR_ID;
+
+// Optional: keep a PRIVATE copy of every job for billing notes
+const BILLING_CALENDAR_ID = (CFG.BILLING_CALENDAR_ID || "").trim();
+const BILLING_MARKER = "---\nBILLING NOTES (private):\n";
+function billingEnabled(){ return !!BILLING_CALENDAR_ID && BILLING_CALENDAR_ID !== ACTIVE_CALENDAR_ID; }
+
+const SCOPES = "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly openid email";
+let accessToken = "";
+let tokenExpiryMs = 0;
+let tokenClient = null;
+let _tokenWaiter = null;
+
+let lastEvents = [];
+let dragAct = "M"; // remembered at dragstart
+
+let modalMode = "new";
+let editingEvent = null;
+
+const $ = (id)=>document.getElementById(id);
+function setStatus(t){ $("status").textContent = t; }
+function dbg(t){
+  const b = $("debugBox");
+  b.style.display = "block";
+  b.textContent = String(t);
+  console.log("[KG]", t);
+}
+window.addEventListener("error", (e)=>{
+  try{
+    const msg = (e?.message || "JS error") + (e?.filename ? (" @ " + e.filename + ":" + e.lineno) : "");
+    dbg(msg);
+    alert(msg);
+  }catch{}
+});
+
+function isoDateLocal(d){
+  const x = new Date(d);
+  const y = x.getFullYear();
+  const m = String(x.getMonth()+1).padStart(2,"0");
+  const da = String(x.getDate()).padStart(2,"0");
+  return `${y}-${m}-${da}`;
+}
+function pad2(n){ return String(n).padStart(2,"0"); }
+function escapeHtml(s){
+  return String(s||"").replace(/[&<>"']/g, c=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+function parseDescription(desc){
+  const out = { addr:"", foreman:"", colorId:"", items:[] };
+  const lines = (desc || "").split(/\r?\n/);
+  let inItems = false;
+  for(const raw of lines){
+    const line = (raw || "").trim();
+    if(!line) continue;
+    const lower = line.toLowerCase();
+    if(lower.startsWith("address:")){
+      out.addr = line.slice(line.indexOf(":") + 1).trim();
+      inItems = false;
+    }else if(lower.startsWith("foreman in charge:") || lower.startsWith("foreman:")){
+      out.foreman = line.slice(line.indexOf(":") + 1).trim();
+      inItems = false;
+    }else if(lower === "additional items:" || lower === "extra items:"){
+      inItems = true;
+    }else if(lower.startsWith("color:")){
+      out.colorId = line.slice(line.indexOf(":") + 1).trim();
+      inItems = false;
+    }else if(line === DEFAULT_FILTER){
+      inItems = false;
+    }else if(inItems){
+      const clean = line.replace(/^[-•]\s*/, "");
+      const splitAt = clean.indexOf(":");
+      if(splitAt > 0){
+        const label = clean.slice(0, splitAt).trim();
+        const value = clean.slice(splitAt + 1).trim();
+        if(label || value) out.items.push({ label, value });
+      }
+    }
+  }
+  return out;
+}
+
+function buildDescription(fields){
+  const lines = [
+    `Address: ${fields.addr || "__________"}`,
+    `Foreman In Charge: ${fields.foreman || "__________"}`
+  ];
+  const items = (fields.items || []).filter(x => x.label || x.value);
+  if(items.length){
+    lines.push("Additional Items:");
+    for(const item of items){
+      lines.push(`- ${item.label || "Item"}: ${item.value || "__________"}`);
+    }
+  }
+  lines.push(`Color: ${fields.colorId || "11"}`);
+  lines.push(DEFAULT_FILTER);
+  return lines.join("\n");
+}
+
+function chipLabel(ev){
+  const f = parseDescription(ev.description || "");
+  const addr = f.addr || ev.summary || "(No address)";
+  return f.foreman ? `${addr} • ${f.foreman}` : addr;
+}
+function sanitizeColorId(x){
+  // Google Calendar colorId must be 1..11 (string). Colour IDs are stored as Google Calendar values 1 to 11.
+  const s = String(x || "").trim();
+  if(!s) return "";
+  const n = parseInt(s, 10);
+  if(Number.isFinite(n) && n >= 1 && n <= 11) return String(n);
+  const m = s.match(/(\d{1,2})/);
+  if(m){
+    const n2 = parseInt(m[1], 10);
+    if(Number.isFinite(n2) && n2 >= 1 && n2 <= 11) return String(n2);
+  }
+  return "";
+}
+
+function getEventColorId(ev){
+  const f = parseDescription(ev.description || "");
+  return sanitizeColorId(ev.colorId || f.colorId) || "11";
+}
+
+/* ===== OAuth / Token ===== */
+async function fetchWhoAmI(){
+  try{
+    const res = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+      headers: { "Authorization": `Bearer ${accessToken}` }
+    });
+    if(!res.ok) return null;
+    return res.json();
+  }catch{ return null; }
+}
+
+async function ensureTokenClient(){
+  if(!CLIENT_ID || CLIENT_ID.includes("PASTE_YOUR")) throw new Error("CLIENT_ID not set in config.js");
+  if(!(window.google && google.accounts && google.accounts.oauth2)) throw new Error("Google login script not loaded. Disable adblock / refresh.");
+  if(!tokenClient){
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: CLIENT_ID,
+      scope: SCOPES,
+      callback: async (resp)=>{
+        try{
+          if(resp.error) throw new Error(resp.error);
+          accessToken = resp.access_token || "";
+          const expiresIn = Number(resp.expires_in || 3600);
+          tokenExpiryMs = Date.now() + expiresIn * 1000;
+
+          const me = await fetchWhoAmI();
+          $("whoami").textContent = me?.email ? (`Signed in: ${me.email}`) : "Signed in";
+
+          await initCalendarsUI();
+          if(_tokenWaiter){ _tokenWaiter.resolve(true); _tokenWaiter = null; }
+          await load();
+        }catch(e){
+          if(_tokenWaiter){ _tokenWaiter.reject(e); _tokenWaiter = null; }
+          dbg(e.message||e);
+          alert(e.message || String(e));
+        }
+      }
+    });
+  }
+  return tokenClient;
+}
+
+async function requestToken(promptMode){
+  await ensureTokenClient();
+  return new Promise((resolve, reject)=>{
+    _tokenWaiter = { resolve, reject };
+    try{
+      tokenClient.requestAccessToken({ prompt: promptMode });
+    }catch(e){
+      _tokenWaiter = null;
+      reject(e);
+    }
+  });
+}
+
+async function silentRefreshToken(forceConsent=false){
+  try{
+    await requestToken("");
+  }catch(e){
+    if(forceConsent){
+      await requestToken("consent");
+      return;
+    }
+    dbg("Session expired. Please click Authorize again.");
+    setStatus("Session expired. Click Authorize.");
+    accessToken = "";
+    tokenExpiryMs = 0;
+  }
+}
+
+async function authorize(){
+  try{
+    setStatus("Authorizing…");
+    await requestToken("consent");
+  }catch(e){
+    dbg(e.message||e);
+    alert(e.message || String(e));
+    setStatus("Authorize failed.");
+  }
+}
+
+function logout(){
+  accessToken = "";
+  tokenExpiryMs = 0;
+  $("whoami").textContent = "Not signed in";
+  setStatus("Logged out.");
+}
+
+/* ===== API ===== */
+async function apiFetch(url, opts={}, _retry=true){
+  if(!accessToken || (tokenExpiryMs && Date.now() > (tokenExpiryMs - 60_000))){
+    await silentRefreshToken();
+  }
+  if(!accessToken) throw new Error("Not authorized");
+
+  const res = await fetch(url, {
+    ...opts,
+    headers: { ...(opts.headers||{}), "Authorization": `Bearer ${accessToken}` }
+  });
+  const text = await res.text();
+
+  if(res.status === 401 && _retry){
+    accessToken = "";
+    tokenExpiryMs = 0;
+    await silentRefreshToken(true);
+    return apiFetch(url, opts, false);
+  }
+
+  if(!res.ok) throw new Error(`API ${res.status}: ${text.slice(0,220)}`);
+  return text ? JSON.parse(text) : {};
+}
+
+async function fetchWritableCalendars(){
+  const url = "https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=writer&maxResults=250";
+  const data = await apiFetch(url);
+  const items = (data.items||[]).map(c=>({ id:c.id, summary:c.summary||c.id, primary:!!c.primary }));
+  items.sort((a,b)=>(b.primary?1:0)-(a.primary?1:0) || a.summary.localeCompare(b.summary));
+  return items;
+}
+
+async function initCalendarsUI(){
+  const sel = $("calSel");
+  try{
+    const items = await fetchWritableCalendars();
+    sel.innerHTML = "";
+    for(const c of items){
+      const opt = document.createElement("option");
+      opt.value = c.id;
+      opt.textContent = c.primary ? `Primary — ${c.summary}` : c.summary;
+      sel.appendChild(opt);
+    }
+    if(items.find(x=>x.id===ACTIVE_CALENDAR_ID)) sel.value = ACTIVE_CALENDAR_ID;
+    else { sel.value = items[0]?.id || "primary"; setActiveCalendar(sel.value); }
+    sel.onchange = async ()=>{ setActiveCalendar(sel.value); setStatus("Calendar selected"); await load(); };
+  }catch{
+    sel.innerHTML = `<option value="primary">Primary</option>`;
+    sel.value = "primary";
+    setActiveCalendar("primary");
+  }
+}
+
+function setActiveCalendar(id){
+  ACTIVE_CALENDAR_ID = id || DEFAULT_CALENDAR_ID;
+  localStorage.setItem("kgid_active_calendar", ACTIVE_CALENDAR_ID);
+}
+
+/* ===== Calendar logic ===== */
+function monthRange(anchor){
+  const d = new Date(anchor);
+  const first = new Date(d.getFullYear(), d.getMonth(), 1);
+  const next = new Date(d.getFullYear(), d.getMonth()+1, 1);
+  return { first, next };
+}
+function fmtTime(ev){
+  const dt = new Date(ev.start.dateTime);
+  return `${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
+}
+
+function eventSortKey(ev){
+  // Timed events first; ALL DAY last
+  if(ev.start && ev.start.dateTime){
+    return new Date(ev.start.dateTime).getTime();
+  }
+  // Put all-day after timed by adding 1 day offset from midnight
+  const day = ev.start?.date || (ev.start?.dateTime ? isoDateLocal(new Date(ev.start.dateTime)) : "");
+  if(day){
+    return new Date(day + "T23:59:59").getTime();
+  }
+  return Number.MAX_SAFE_INTEGER;
+}
+function sortDayEvents(list){
+  return (list||[]).slice().sort((a,b)=>eventSortKey(a)-eventSortKey(b));
+}
+
+function groupByDate(items){
+  const g = {};
+  for(const ev of items){
+    const day = ev.start.date || (ev.start.dateTime ? isoDateLocal(new Date(ev.start.dateTime)) : "");
+    if(!day) continue;
+    (g[day] ||= []).push(ev);
+  }
+  // sort each day by time
+  for(const k of Object.keys(g)) g[k] = sortDayEvents(g[k]);
+  return g;
+}
+function eventMatchesFilter(ev){
+  const hay = ((ev.summary||"") + " " + (ev.description||"") + " " + (ev.location||"")).toLowerCase();
+  return hay.includes(DEFAULT_FILTER.toLowerCase());
+}
+
+async function fetchEvents(){
+  const view = $("viewSel").value;
+  const dateStr = $("datePick").value;
+  const anchor = new Date(dateStr+"T00:00:00");
+  let timeMin, timeMax, range=null;
+
+  if(view==="month"){
+    range = monthRange(anchor);
+    timeMin = range.first.toISOString();
+    timeMax = range.next.toISOString();
+  }else{
+    const start = new Date(anchor);
+    const end = new Date(anchor); end.setDate(end.getDate()+1);
+    timeMin = start.toISOString();
+    timeMax = end.toISOString();
+  }
+
+  const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(ACTIVE_CALENDAR_ID)}/events?singleEvents=true&orderBy=startTime&maxResults=2500&timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}`;
+  const data = await apiFetch(url);
+  const items = (data.items||[]).filter(eventMatchesFilter);
+  return { items, range };
+}
+
+async function load(){
+  try{
+    if(!accessToken){
+      $("monthGrid").style.display="none";
+      $("dowHeader").style.display="none";
+      $("dayList").style.display="none";
+      setStatus("Not authorized. Click Authorize.");
+      return;
+    }
+    setStatus("Loading…");
+    const view = $("viewSel").value;
+    const { items, range } = await fetchEvents();
+    lastEvents = items;
+
+    if(view==="month"){
+      renderMonth(items, range);
+      $("dayList").style.display="none";
+    }else{
+      $("monthGrid").style.display="none";
+      $("dowHeader").style.display="none";
+      renderDay(items);
+    }
+    setStatus("Loaded.");
+  }catch(e){
+    dbg(e.message||e);
+    setStatus(e.message || String(e));
+    if(String(e.message||"").includes("API 404")){
+      setStatus("Calendar not found. Choose from Calendar dropdown.");
+      try{ await initCalendarsUI(); }catch{}
+    }
+  }
+}
+
+function renderDay(items){
+  $("dayList").style.display="block";
+  const box = $("dayList");
+  box.innerHTML = "<div style='font-weight:900'>Jobs (selected date) — sorted by time</div>";
+
+  const itemsSorted = sortDayEvents(items);
+
+  if(!itemsSorted.length){
+    const p = document.createElement("div");
+    p.className="muted";
+    p.style.marginTop="8px";
+    p.textContent="(no job)";
+    box.appendChild(p);
+    return;
+  }
+
+  for(const ev of itemsSorted){
+    const row = document.createElement("div");
+    row.style.marginTop="10px";
+    row.style.border="1px solid var(--line)";
+    row.style.borderRadius="14px";
+    row.style.padding="10px 12px";
+    row.style.display="flex";
+    row.style.justifyContent="space-between";
+    row.style.gap="10px";
+    row.style.alignItems="center";
+    row.style.borderLeft = "8px solid transparent";
+
+    const colorId = getEventColorId(ev);
+    const colorMap = {
+      "11":"var(--c-red-bd)","6":"var(--c-purple-bd)","10":"var(--c-green-bd)",
+      "3":"var(--c-blue-bd)","5":"var(--c-yellow-bd)","2":"var(--c-teal-bd)"
+    };
+    row.style.borderLeftColor = colorMap[colorId] || "var(--c-red-bd)";
+
+    const left = document.createElement("div");
+    left.style.minWidth="0";
+    const f = parseDescription(ev.description || "");
+    const timeText = ev.start?.dateTime ? fmtTime(ev) : "";
+    left.innerHTML = `<div style="font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(f.addr || ev.summary || "(No address)")}</div>
+                      <div class="muted" style="font-size:12px;margin-top:2px;">${escapeHtml([timeText, f.foreman ? ("Foreman: " + f.foreman) : ""].filter(Boolean).join(" • "))}</div>`;
+    const right = document.createElement("button");
+    right.className="secondary small";
+    right.textContent="Edit";
+    right.onclick = ()=>openModal("edit", ev);
+
+    row.appendChild(left); row.appendChild(right);
+    box.appendChild(row);
+  }
+}
+
+function renderMonth(items, range){
+  $("dowHeader").style.display="grid";
+  $("monthGrid").style.display="grid";
+  const mg = $("monthGrid");
+  mg.innerHTML = "";
+  $("monthLabel").textContent = range.first.toLocaleString(undefined, { month:"long", year:"numeric" });
+
+  const grouped = groupByDate(items);
+  const first = range.first;
+  const firstDow = first.getDay();
+  const gridStart = new Date(first); gridStart.setDate(first.getDate()-firstDow);
+  const today = isoDateLocal(new Date());
+
+  for(let i=0;i<42;i++){
+    const d = new Date(gridStart); d.setDate(gridStart.getDate()+i);
+    const dateStr = isoDateLocal(d);
+    const inMonth = d.getMonth()===first.getMonth();
+
+    const cell = document.createElement("div");
+    cell.className="dayCell";
+    cell.dataset.day = dateStr;
+    if(!inMonth) cell.style.opacity=".55";
+
+    const top = document.createElement("div");
+    top.className="dayTop";
+    const num = document.createElement("div");
+    num.className="dayNum"+(dateStr===today?" today":"");
+    num.textContent = String(d.getDate());
+    const meta = document.createElement("div");
+    meta.className="dayMeta";
+    meta.textContent = (d.getDate()===1)?(d.toLocaleString(undefined,{month:"short"})+" 1"):"";
+    top.appendChild(num); top.appendChild(meta);
+    cell.appendChild(top);
+
+    const dayEvents = grouped[dateStr] || [];
+    const MAX_SHOW = 3;
+
+    function addBar(ev){
+      const bar = document.createElement("div");
+      bar.className="eventBar";
+      bar.draggable = true;
+      bar.dataset.id = ev.id;
+      bar.dataset.color = getEventColorId(ev);
+
+      const t = (ev.start?.dateTime) ? fmtTime(ev) : "";
+      const label = t ? (t + " " + chipLabel(ev)) : chipLabel(ev);
+      bar.innerHTML = `<div class="eventText">${escapeHtml(label)}</div>`;
+      bar.addEventListener("dragstart", (e)=>{
+        // Capture copy/move at drag start (some browsers don't keep shiftKey on drop)
+        const isTouch = window.matchMedia("(pointer: coarse)").matches;
+        const act0 = (e.shiftKey && !isTouch) ? "C" : "M";
+        dragAct = act0;
+        e.dataTransfer.setData("text/plain", ev.id);
+        e.dataTransfer.setData("text/kg-act", act0);
+        e.dataTransfer.effectAllowed = "copyMove";
+      });
+      bar.addEventListener("click", ()=>openModal("edit", ev));
+      cell.appendChild(bar);
+    }
+
+    dayEvents.slice(0,MAX_SHOW).forEach(addBar);
+    if(dayEvents.length > MAX_SHOW){
+      const more = document.createElement("div");
+      more.className="moreLink";
+      more.textContent = `+${dayEvents.length-MAX_SHOW} more`;
+      more.onclick = ()=>{ more.remove(); dayEvents.slice(MAX_SHOW).forEach(addBar); };
+      cell.appendChild(more);
+    }
+
+    cell.addEventListener("dragover", (e)=>{ e.preventDefault(); cell.classList.add("dropHint"); });
+    cell.addEventListener("dragleave", ()=>cell.classList.remove("dropHint"));
+    cell.addEventListener("drop", async (e)=>{
+      e.preventDefault();
+      cell.classList.remove("dropHint");
+      const id = e.dataTransfer.getData("text/plain");
+      const ev = lastEvents.find(x=>x.id===id);
+      if(!ev) return;
+
+      const isTouch = window.matchMedia("(pointer: coarse)").matches;
+      // Decide action at DROP time so users can press SHIFT any time before releasing the mouse.
+      // (Some people press SHIFT near the end of the drag; relying only on dragstart would miss that.)
+      const storedAct = (e.dataTransfer.getData("text/kg-act") || dragAct || "M").toUpperCase();
+      let act = (!isTouch && e.shiftKey) ? "C" : storedAct;
+      if(isTouch){
+        const a = prompt("Type M = Move, C = Copy (default M):", "M");
+        act = (a || "M").trim().toUpperCase();
+      }
+
+      try{
+        setStatus(act==="C" ? "Copying…" : "Moving…");
+        if(act==="C") await copyEventToDate(ev, dateStr);
+        else await moveEventToDate(ev, dateStr);
+        await load();
+        setStatus(act==="C" ? "Copied" : "Moved");
+      }catch(err){
+        dbg(err.message||err);
+      }
+    });
+
+    cell.addEventListener("click", ()=>{ $("datePick").value = dateStr; });
+    cell.addEventListener("dblclick", ()=>{ $("datePick").value = dateStr; openModal("new"); });
+
+    mg.appendChild(cell);
+  }
+}
+
+/* ===== Modal ===== */
+function renderCustomItems(items=[]){
+  const box = $("customItems");
+  box.innerHTML = "";
+  for(const item of items){ addCustomItemRow(item.label || "", item.value || ""); }
+}
+
+function addCustomItemRow(label="", value=""){
+  const box = $("customItems");
+  const row = document.createElement("div");
+  row.className = "customItemRow";
+  row.innerHTML = `
+    <input class="itemLabel" placeholder="Item name e.g. Contact" value="${escapeHtml(label)}"/>
+    <input class="itemValue" placeholder="Details" value="${escapeHtml(value)}"/>
+    <button type="button" class="removeItemBtn small">Remove</button>`;
+  row.querySelectorAll("input").forEach(input => input.addEventListener("input", refreshPreview));
+  row.querySelector("button").addEventListener("click", ()=>{ row.remove(); refreshPreview(); });
+  box.appendChild(row);
+  refreshPreview();
+}
+
+function collectCustomItems(){
+  return Array.from($("customItems").querySelectorAll(".customItemRow")).map(row => ({
+    label: (row.querySelector(".itemLabel")?.value || "").trim(),
+    value: (row.querySelector(".itemValue")?.value || "").trim()
+  })).filter(x => x.label || x.value);
+}
+
+function updateColorPreview(){
+  const colorId = sanitizeColorId($("fColor").value) || "11";
+  const styles = {
+    "11":"var(--c-red-bg)", "6":"var(--c-purple-bg)", "10":"var(--c-green-bg)",
+    "3":"var(--c-blue-bg)", "5":"var(--c-yellow-bg)", "2":"var(--c-teal-bg)"
+  };
+  $("colorPreview").style.background = styles[colorId] || styles["11"];
+}
+
+function openModal(mode, ev=null){
+  modalMode = mode;
+  editingEvent = ev;
+  $("modalBk").style.display="flex";
+
+  const dateStr = $("datePick").value || isoDateLocal(new Date());
+
+  if(mode==="new"){
+    $("modalTitle").textContent="New KG ID";
+    $("deleteBtn").style.display="none";
+    $("copyToBtn").style.display="none";
+    $("saveBtn").textContent="Save";
+
+    $("fDate").value = dateStr;
+    $("fTime").value = "";
+    $("fAddr").value = "";
+    $("fForeman").value = "";
+    $("fColor").value = "11";
+    renderCustomItems([]);
+  }else{
+    $("modalTitle").textContent="Edit KG ID";
+    $("deleteBtn").style.display="inline-block";
+    $("copyToBtn").style.display="inline-block";
+    $("saveBtn").textContent="Update";
+
+    const startDay = ev.start.date || (ev.start.dateTime ? isoDateLocal(new Date(ev.start.dateTime)) : dateStr);
+    $("fDate").value = startDay;
+    $("fTime").value = ev.start.dateTime ? fmtTime(ev) : "";
+
+    const f = parseDescription(ev.description || "");
+    $("fAddr").value = f.addr || "";
+    $("fForeman").value = f.foreman || "";
+    $("fColor").value = sanitizeColorId(ev.colorId || f.colorId) || "11";
+    renderCustomItems(f.items || []);
+  }
+  updateColorPreview();
+  refreshPreview();
+}
+
+function closeModal(){
+  $("modalBk").style.display="none";
+  editingEvent = null;
+}
+
+function collectFields(){
+  return {
+    addr: ($("fAddr").value||"").trim(),
+    foreman: ($("fForeman").value||"").trim(),
+    colorId: ($("fColor").value||"11").trim(),
+    items: collectCustomItems()
+  };
+}
+function refreshPreview(){
+  updateColorPreview();
+  $("preview").value = buildDescription(collectFields());
+}
+
+function buildEventPayload(dateStr){
+  const fields = collectFields();
+  const desc = buildDescription(fields);
+  const addr = (fields.addr || "JOB").trim();
+
+  // Calendar title shows the two main KG ID fields.
+  const summary = fields.foreman ? `${addr} — ${fields.foreman}`.trim() : `${addr}`.trim();
+  const colorId = sanitizeColorId(fields.colorId) || "11";
+
+  const time = ($("fTime").value || "").trim();
+  if(time){
+    const [hh, mm] = time.split(":");
+    const start = new Date(dateStr+"T00:00:00");
+    start.setHours(Number(hh||0), Number(mm||0), 0, 0);
+    const end = new Date(start);
+    end.setMinutes(end.getMinutes() + DEFAULT_DURATION_MIN);
+
+    return {
+      summary,
+      description: desc,
+      colorId,
+      start: { dateTime: start.toISOString() },
+      end: { dateTime: end.toISOString() }
+    };
+  }
+
+  const endDay = new Date(dateStr+"T00:00:00");
+  endDay.setDate(endDay.getDate()+1);
+
+  return {
+    summary,
+    description: desc,
+    colorId,
+    start: { date: dateStr },
+    end: { date: isoDateLocal(endDay) }
+  };
+}
+
+
+// ===== Billing Calendar Copy (one-way sync) =====
+function extractBillingNotes(existingDesc){
+  const desc = String(existingDesc || "");
+  const i = desc.indexOf(BILLING_MARKER);
+  if(i === -1) return "";
+  return desc.slice(i + BILLING_MARKER.length);
+}
+function buildBillingDescription(srcDesc, existingBillingDesc){
+  const notes = extractBillingNotes(existingBillingDesc);
+  const src = String(srcDesc || "").trimEnd();
+  return src + "\n\n" + BILLING_MARKER + notes;
+}
+async function findBillingEventIdsBySrc(srcEventId){
+  if(!billingEnabled()) return [];
+  const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(BILLING_CALENDAR_ID)}/events?maxResults=10&singleEvents=true&privateExtendedProperty=kg_src=${encodeURIComponent(srcEventId)}`;
+  const data = await apiFetch(url);
+  return (data.items||[]).map(x=>x.id).filter(Boolean);
+}
+async function getBillingEventById(billingEventId){
+  const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(BILLING_CALENDAR_ID)}/events/${encodeURIComponent(billingEventId)}`;
+  return apiFetch(url);
+}
+async function upsertBillingCopy(srcEventId, srcPayload){
+  if(!billingEnabled()) return;
+  const ids = await findBillingEventIdsBySrc(srcEventId);
+  if(ids.length){
+    // Preserve billing notes
+    const existing = await getBillingEventById(ids[0]);
+    const patch = {
+      summary: srcPayload.summary,
+      start: srcPayload.start,
+      end: srcPayload.end,
+      colorId: srcPayload.colorId,
+      description: buildBillingDescription(srcPayload.description, existing.description),
+      extendedProperties: { private: { kg_src: srcEventId } }
+    };
+    const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(BILLING_CALENDAR_ID)}/events/${encodeURIComponent(ids[0])}`;
+    await apiFetch(url, { method:"PATCH", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(patch) });
+    return;
+  }
+  // Create new billing event
+  const payload = {
+    summary: srcPayload.summary,
+    start: srcPayload.start,
+    end: srcPayload.end,
+    colorId: srcPayload.colorId,
+    description: buildBillingDescription(srcPayload.description, ""),
+    extendedProperties: { private: { kg_src: srcEventId } }
+  };
+  const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(BILLING_CALENDAR_ID)}/events`;
+  await apiFetch(url, { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(payload) });
+}
+async function deleteBillingCopy(srcEventId){
+  if(!billingEnabled()) return;
+  const ids = await findBillingEventIdsBySrc(srcEventId);
+  for(const id of ids){
+    const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(BILLING_CALENDAR_ID)}/events/${encodeURIComponent(id)}`;
+    await apiFetch(url, { method:"DELETE" });
+  }
+}
+async function patchBillingTimeOnly(srcEventId, start, end){
+  if(!billingEnabled()) return;
+  const ids = await findBillingEventIdsBySrc(srcEventId);
+  for(const id of ids){
+    const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(BILLING_CALENDAR_ID)}/events/${encodeURIComponent(id)}`;
+    await apiFetch(url, { method:"PATCH", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ start, end }) });
+  }
+}
+// ===== End Billing Copy =====
+
+async function createEventOnDate(dateStr){
+  const payload = buildEventPayload(dateStr);
+  const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(ACTIVE_CALENDAR_ID)}/events`;
+  const created = await apiFetch(url, { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(payload) });
+  // Also keep a private billing copy (if configured)
+  await upsertBillingCopy(created.id, payload);
+}
+
+async function updateEvent(evId, dateStr){
+  const payload = buildEventPayload(dateStr);
+  const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(ACTIVE_CALENDAR_ID)}/events/${encodeURIComponent(evId)}`;
+  await apiFetch(url, { method:"PATCH", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(payload) });
+  await upsertBillingCopy(evId, payload);
+}
+
+async function deleteEvent(evId){
+  const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(ACTIVE_CALENDAR_ID)}/events/${encodeURIComponent(evId)}`;
+  await apiFetch(url, { method:"DELETE" });
+  await deleteBillingCopy(evId);
+}
+
+function shiftEvent(ev, targetDate){
+  const copy = JSON.parse(JSON.stringify(ev));
+  if(ev.start?.date){
+    copy.start = { date: targetDate };
+    const d = new Date(targetDate+"T00:00:00"); d.setDate(d.getDate()+1);
+    copy.end = { date: isoDateLocal(d) };
+  }else if(ev.start?.dateTime){
+    const s = new Date(ev.start.dateTime);
+    const e = new Date(ev.end.dateTime);
+    const ns = new Date(targetDate+"T00:00:00"); ns.setHours(s.getHours(), s.getMinutes(), 0, 0);
+    const ne = new Date(targetDate+"T00:00:00"); ne.setHours(e.getHours(), e.getMinutes(), 0, 0);
+    if(ne <= ns){
+      const dur = Math.max(15, (e - s)/60000);
+      ne.setTime(ns.getTime() + dur*60000);
+    }
+    copy.start = { dateTime: ns.toISOString() };
+    copy.end = { dateTime: ne.toISOString() };
+  }
+  return copy;
+}
+
+async function moveEventToDate(ev, targetDate){
+  const shifted = shiftEvent(ev, targetDate);
+  const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(ACTIVE_CALENDAR_ID)}/events/${encodeURIComponent(ev.id)}`;
+  await apiFetch(url, { method:"PATCH", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ start: shifted.start, end: shifted.end }) });
+  await patchBillingTimeOnly(ev.id, shifted.start, shifted.end);
+}
+
+async function copyEventToDate(ev, targetDate){
+  // IMPORTANT: don't POST the full event object (it contains unique identifiers like iCalUID)
+  // or Google Calendar may return: 409 duplicate / "The requested identifier already exists."
+
+  // Recompute the target start/end, then build a clean insert payload.
+  const shifted = shiftEvent({ start: ev.start, end: ev.end }, targetDate);
+  const payload = {
+    summary: (ev.summary || "").trim(),
+    description: ev.description || "",
+    colorId: getEventColorId(ev),
+    start: shifted.start,
+    end: shifted.end
+  };
+
+  const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(ACTIVE_CALENDAR_ID)}/events`;
+  const created = await apiFetch(url, { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(payload) });
+  await upsertBillingCopy(created.id, payload);
+}
+
+/* ===== WhatsApp ===== */
+function buildWhatsAppTextForDate(dateStr, events){
+  const lines = [`KG ID DAILY SCHEDULE: ${dateStr}`, ""];
+  if(!events.length){
+    lines.push("(no job)");
+    return lines.join("\n");
+  }
+  for(const ev of sortDayEvents(events)){
+    const f = parseDescription(ev.description || "");
+    lines.push(`Address: ${f.addr || "__________"}`);
+    lines.push(`Foreman In Charge: ${f.foreman || "__________"}`);
+    for(const item of (f.items || [])){
+      lines.push(`${item.label || "Item"}: ${item.value || "__________"}`);
+    }
+    lines.push("--------------------------------");
+  }
+  return lines.join("\n");
+}
+
+async function copyWhatsApp(){
+  const dateStr = $("datePick").value || isoDateLocal(new Date());
+  const events = lastEvents.filter(ev=>{
+    const day = ev.start.date || (ev.start.dateTime ? isoDateLocal(new Date(ev.start.dateTime)) : "");
+    return day === dateStr;
+  });
+  const txt = buildWhatsAppTextForDate(dateStr, events);
+  await navigator.clipboard.writeText(txt);
+  setStatus("Copied to clipboard");
+}
+
+function openWhatsAppPopout(){
+  const dateStr = $("datePick").value || isoDateLocal(new Date());
+  const events = lastEvents.filter(ev=>{
+    const day = ev.start.date || (ev.start.dateTime ? isoDateLocal(new Date(ev.start.dateTime)) : "");
+    return day === dateStr;
+  });
+  const txt = buildWhatsAppTextForDate(dateStr, events);
+  const url = "https://wa.me/?text=" + encodeURIComponent(txt);
+  const w = window.open(url, "_blank", "noopener,noreferrer");
+  if(!w) location.href = url;
+}
+
+/* ===== Navigation ===== */
+function goToday(){
+  $("datePick").value = isoDateLocal(new Date());
+  load();
+}
+function shiftDays(delta){
+  const d = new Date(($("datePick").value || isoDateLocal(new Date()))+"T00:00:00");
+  d.setDate(d.getDate()+delta);
+  $("datePick").value = isoDateLocal(d);
+  load();
+}
+
+/* ===== Wire UI ===== */
+
+async function resetAppCache(){
+  if(!confirm("Reset app cache? This will reload the page.")) return;
+  try{
+    // Unregister service workers
+    if("serviceWorker" in navigator){
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.unregister()));
+    }
+    // Delete caches
+    if("caches" in window){
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+  }catch(e){
+    dbg(e.message || e);
+  }
+  // Force reload
+  location.reload();
+}
+function wire(){
+  $("datePick").value = isoDateLocal(new Date());
+
+  $("authBtn").addEventListener("click", authorize);
+  $("logoutBtn").addEventListener("click", logout);
+
+  $("todayBtn").addEventListener("click", goToday);
+  $("prevBtn").addEventListener("click", ()=>shiftDays($("viewSel").value==="month" ? -30 : -1));
+  $("nextBtn").addEventListener("click", ()=>shiftDays($("viewSel").value==="month" ? 30 : 1));
+
+  $("loadBtn").addEventListener("click", load);
+  $("billingBtn").addEventListener("click", ()=>{ location.href = "./billing.html"; });
+  $("resetBtn").addEventListener("click", resetAppCache);
+  $("newBtn").addEventListener("click", ()=>openModal("new"));
+
+  $("copyWaBtn").addEventListener("click", copyWhatsApp);
+  $("openWaBtn").addEventListener("click", openWhatsAppPopout);
+
+  $("viewSel").addEventListener("change", load);
+  $("datePick").addEventListener("change", load);
+
+  $("closeModalBtn").addEventListener("click", closeModal);
+  $("modalBk").addEventListener("click", (e)=>{ if(e.target.id==="modalBk") closeModal(); });
+
+  for(const id of ["fDate","fTime","fAddr","fForeman","fColor"]){
+    $(id).addEventListener("input", refreshPreview);
+    $(id).addEventListener("change", refreshPreview);
+  }
+
+  $("addItemBtn").addEventListener("click", ()=>addCustomItemRow());
+
+  $("clearBtn").addEventListener("click", ()=>{
+    $("fTime").value = "";
+    $("fAddr").value = "";
+    $("fForeman").value = "";
+    $("fColor").value = "11";
+    renderCustomItems([]);
+    refreshPreview();
+  });
+
+  $("saveBtn").addEventListener("click", async ()=>{
+    try{
+      if(!accessToken) return alert("Please Authorize first.");
+      if(!$("fAddr").value.trim()) return alert("Please enter the Address.");
+      const dateStr = $("fDate").value || $("datePick").value || isoDateLocal(new Date());
+      if(modalMode==="new"){
+        setStatus("Saving…");
+        await createEventOnDate(dateStr);
+        setStatus("Saved");
+      }else{
+        setStatus("Updating…");
+        await updateEvent(editingEvent.id, dateStr);
+        setStatus("Updated");
+      }
+      closeModal();
+      await load();
+    }catch(e){
+      dbg(e.message||e);
+      alert(e.message || String(e));
+    }
+  });
+
+  $("deleteBtn").addEventListener("click", async ()=>{
+    if(!editingEvent) return;
+    if(!confirm("Delete this job?")) return;
+    try{
+      setStatus("Deleting…");
+      await deleteEvent(editingEvent.id);
+      setStatus("Deleted");
+      closeModal();
+      await load();
+    }catch(e){
+      dbg(e.message||e);
+      alert(e.message || String(e));
+    }
+  });
+
+  $("copyToBtn").addEventListener("click", async ()=>{
+    if(!editingEvent) return;
+    const target = prompt("Copy this job to date (YYYY-MM-DD):", $("datePick").value);
+    if(!target) return;
+    try{
+      setStatus("Copying…");
+      await copyEventToDate(editingEvent, target.trim());
+      setStatus("Copied");
+      await load();
+    }catch(e){
+      dbg(e.message||e);
+      alert(e.message || String(e));
+    }
+  });
+
+  refreshPreview();
+
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  }
+}
+
+window.addEventListener("load", ()=>{ wire(); });
+</script>
+</body>
+</html>
